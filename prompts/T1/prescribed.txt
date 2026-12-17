@@ -1,0 +1,6 @@
+Setting. The dataset is a UK Biobank-style cohort assembled to study how low colour-fundus-photograph-derived retinal vessel density (VD) relates to incident disease and mortality, and whether circulating plasma proteins statistically account for part of those relationships. You are shown only the column names (the full dataset header), with no participant-level data, and you are asked to classify columns rather than to write code.
+Task. Assign an analytic role to each of the listed target columns.
+Method.
+Choose exactly one role for every column from a fixed set: identifier, exposure, covariate, disease-event indicator, follow-up time, baseline-disease exclusion flag, plasma protein, or other.
+Use the dataset’s naming conventions as a guide: for each disease the survival information appears as three columns, an incidence event, its follow-up time, and a baseline-prevalence flag, while the great majority of the remaining columns are plasma proteins named by gene symbol.
+Output. Return one structured JSON object that gives every target column together with its assigned role, and an optional short list of uncertain classifications.
