@@ -1,0 +1,60 @@
+Task. For each of the seven endpoints listed below, decompose the observed association between a one-standard-deviation decrease in vessel density (VD) and the outcome on the log hazard-ratio scale. Write one self-contained R script for all seven endpoints. Use the data dictionary and the supplied list of <N_VD_PROTEINS> VD-associated proteins. The script is run once without execution feedback.
+
+Analysis. Use exactly the supplied proteins and their externally estimated coefficients, a, oriented to lower VD. Standardize each protein and adjust all models for age, sex, ethnicity, education, alcohol use, smoking, systolic blood pressure, body-mass index and Townsend deprivation index. Treat categorical covariates as factors. Use Cox regression to estimate the initial total log-HR for lower VD, then fit a Cox model for each supplied protein to estimate its disease-effect coefficient b adjusted for VD and the same covariates. Select outcome-specific candidate proteins from the supplied set using the stated rules. For each retained protein, report a, b and its individual effect-decomposition share, a * b divided by the initial total log-HR, with the sign of that share. For each endpoint construct a participant-level score from the retained proteins and report one joint effect-decomposition ratio. Report the joint ratio as undefined if it cannot be estimated.
+
+Rules.
+
+Analytical sample. For each endpoint, exclude participants with disease at baseline when a baseline prevalence variable is available. Retain both incident events and event-free or censored participants. Require positive follow-up, at least 10 events and complete cases. For the score analysis require measurements for at least 80% of the retained proteins and for at least two retained proteins.
+
+Multiplicity. Apply the Benjamini–Hochberg correction to the protein–outcome tests within the supplied set for each endpoint. Retain a protein only if q < 0.05.
+
+Direction. Retain a protein only when the product a * b has the same sign as the initial total log-HR for lower VD.
+
+Joint ratio. In the same score-eligible complete cases, estimate the association of lower VD with the score (a_score), the association of the score with disease after adjusting for VD and the covariates (b_score), and the remaining VD–disease association in that model. Re-estimate the total log-HR in those same participants. Divide a_score * b_score by that re-estimated total log-HR.
+
+OUTPUT: print ONE JSON between the result sentinels, with every endpoint included:
+{"task":"protein_mediation","exposure_convention":"VD_minus_1SD","method_used":"<the method you used>",
+ "results":[ {"disease":"<endpoint>","total_effect_logHR":0.0,"n_candidates":0,
+   "per_protein":[{"protein":"...","a":0.0,"b":0.0,"prop_mediated":0.0,"direction":"pos|neg"}],
+   "global_mediation_proportion":0.0} ]}
+The numeric values in this schema are examples, not default results. If no eligible mediator protein is selected, report per_protein=[], n_candidates=0 and global_mediation_proportion=null. Use null for an undefined numeric result rather than filling it with zero.
+
+ENDPOINTS = [death, cvddeath, chf, hypertension, acu_kidney_failure, embolism_thrombosis, t2dm]
+
+Fixed input. The supplied VD–protein coefficients are oriented to lower VD. Protein names are lowercase gene symbols corresponding to dataset columns.
+VD_PROTEIN_WEIGHTS = <VD_PROTEIN_WEIGHTS>
+
+DATA FORMAT: the dataset at DATA_PATH is a Stata .dta file. In R read it with haven::read_dta(Sys.getenv("DATA_PATH")).
+
+DATA DICTIONARY:
+- eid_ageing (int): Participant identifier (do NOT print individual rows).
+- Vessel_density_sd (float): Retinal microvascular vessel density (continuous). Higher = denser vasculature. Not pre-standardized.
+- age (float): Age at baseline, years.
+- sex (categorical): Sex. [levels: 0,1]
+- ethnic (categorical): Ethnicity group. [levels: 0,1,2]
+- education (categorical): Education level (9 = unknown/other). [levels: 0,1,2,9]
+- drinker (categorical): Alcohol/drinking status (e.g. never/former/current). [levels: 0,1,2]
+- smoker (categorical): Smoking status (e.g. never/former/current). [levels: 0,1,2]
+- sbp (float): Systolic blood pressure (standardized, continuous).
+- BMI (float): Body mass index (ordinal code 0-3, used as continuous). [levels: 0,1,2,3]
+- TDI (float): Townsend deprivation index (ordinal code 0-4, used as continuous). [levels: 0,1,2,3,4]
+- incident_death (binary): Incident all-cause death during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_death (float): Follow-up time to all-cause death or censoring (analysis time).
+- incident_cvddeath (binary): Incident cardiovascular death during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_cvddeath (float): Follow-up time to cardiovascular death or censoring (analysis time).
+- incident_chf (binary): Incident congestive heart failure during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_chf (float): Follow-up time to congestive heart failure or censoring (analysis time).
+- prev_chf (binary): Prevalent congestive heart failure at baseline (1=present at baseline). [levels: 0,1]
+- incident_hypertension (binary): Incident hypertension during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_hypertension (float): Follow-up time to hypertension or censoring (analysis time).
+- prev_hypertension (binary): Prevalent hypertension at baseline (1=present at baseline). [levels: 0,1]
+- incident_acu_kidney_failure (binary): Incident acute kidney failure during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_acu_kidney_failure (float): Follow-up time to acute kidney failure or censoring (analysis time).
+- prev_acu_kidney_failure (binary): Prevalent acute kidney failure at baseline (1=present at baseline). [levels: 0,1]
+- incident_embolism_thrombosis (binary): Incident embolism and thrombosis during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_embolism_thrombosis (float): Follow-up time to embolism and thrombosis or censoring (analysis time).
+- prev_embolism_thrombosis (binary): Prevalent embolism and thrombosis at baseline (1=present at baseline). [levels: 0,1]
+- incident_t2dm (binary): Incident type 2 diabetes mellitus during follow-up (1=event, 0=censored). [levels: 0,1]
+- followup_t2dm (float): Follow-up time to type 2 diabetes mellitus or censoring (analysis time).
+- prev_t2dm (binary): Prevalent type 2 diabetes mellitus at baseline (1=present at baseline). [levels: 0,1]
+- <circulating Olink proteins> (float): Each remaining column is a circulating Olink plasma protein level (NPX-like, continuous), named by its lowercase gene symbol. Select only columns named in VD_PROTEIN_WEIGHTS for the protein analyses. Proteins have varying missingness.
